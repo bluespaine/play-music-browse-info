@@ -248,6 +248,10 @@
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
 
     <script>
+        // 전역 변수: MusicBrainz에서 받은 정확한 트랙 정보 저장
+        var currentTrackArtist = '';
+        var currentTrackTitle = '';
+
         function searchTrackVid() {
             const artist = document.getElementById('artist1').value;
             const track_title = document.getElementById('track_title').value;
@@ -415,7 +419,7 @@
             xhr.open('GET', `/fetchRecordingDetails?recordingID=${recordingID}`, true);
 
             xhr.onreadystatechange = function () {
-                if (xhr.readyState === 4) {
+                if (xhr.readyState === 4 && xhr.status === 200) {
                     var data = JSON.parse(xhr.responseText);
 
                     var trackArtist = data['artist-credit'][0].name;
@@ -423,6 +427,10 @@
                     var trackTitle = data.title;
                     var trackFirstReleaseDate = data['first-release-date'];
                     var trackDisambiguation = data.disambiguation;
+
+                    // 전역 변수에 정확한 값 저장
+                    currentTrackArtist = trackArtist;
+                    currentTrackTitle = trackTitle;
 
                     var genres = data.genres;
                     genres.sort((a, b) => b.count - a.count);
@@ -514,9 +522,15 @@
                     // 4. Work info
                     // filter the target-type:work items from relations[]
                     var workRelations = relations.filter(relation => relation['target-type'] === "work");
-                    var relatedWorkID = workRelations[0].work.id;
-
-                    fetchWorkDetails(relatedWorkID);
+                    
+                    // Work 정보가 있을 때만 fetchWorkDetails 호출
+                    if (workRelations.length > 0) {
+                        var relatedWorkID = workRelations[0].work.id;
+                        fetchWorkDetails(relatedWorkID);
+                    }
+                    
+                    // MusicBrainz 정보를 받아온 후 가사 로딩
+                    showLyrics('lyricsDiv');
                 }
             }
             xhr.send();
@@ -592,26 +606,35 @@
             const artist = document.getElementById('artist1').value;
             const track_title = document.getElementById('track_title').value;
 
+            // API 요청에 사용할 값: 전역변수(정확한 값) 우선, 없으면 사용자 입력값
+            const api_artist = currentTrackArtist || artist;
+            const api_track_title = currentTrackTitle || track_title;
+
             const xhr = new XMLHttpRequest();
-            xhr.open('GET', `/getLyrics?song=${encodeURIComponent(track_title)}&artist=${encodeURIComponent(artist)}`, true);
+            xhr.open('GET', `/getLyrics?song=${encodeURIComponent(api_track_title)}&artist=${encodeURIComponent(api_artist)}`, true);
             xhr.onreadystatechange = function () {
-                if (xhr.readyState === 4 && xhr.status === 200) {
-                    var data = JSON.parse(xhr.responseText);
+                if (xhr.readyState === 4) {
+                    if (xhr.status === 200) {
+                        var data = JSON.parse(xhr.responseText);
 
+                        if (data.lyrics) {
+                            var result_lyrics = data.lyrics;
 
-                    var result_title = data.title;
-                    var result_artist = data.artist;
-                    var result_lyrics = data.lyrics;
-                    var result_img = data.image;
+                            // 화면 표시에도 정확한 값 사용
+                            const displayArtist = currentTrackArtist || artist;
+                            const displayTitle = currentTrackTitle || track_title;
 
-                    var lyricsinfo = '<h2 style="text-align:center">' + result_title + '</h2>';
-                    lyricsinfo += '<h5 style="text-align:right">' + result_artist + '</h5>';
-                    lyricsinfo += '<pre id="lyrics1">' + result_lyrics + '</pre><br>';
-                    lyricsinfo += '<img src="' + result_img + '" style="max-width: 100%"">';
+                            var lyricsinfo = '<h2 style="text-align:center">' + displayTitle + '</h2>';
+                            lyricsinfo += '<h5 style="text-align:right">' + displayArtist + '</h5>';
+                            lyricsinfo += '<pre id="lyrics1">' + result_lyrics + '</pre><br>';
 
-                    document.getElementById('lyricsDiv').innerHTML = lyricsinfo;
-
-
+                            document.getElementById('lyricsDiv').innerHTML = lyricsinfo;
+                        } else {
+                            document.getElementById('lyricsDiv').innerHTML = '<p style="text-align:center; padding:20px;">Lyrics not found for this track.</p>';
+                        }
+                    } else {
+                        document.getElementById('lyricsDiv').innerHTML = '<p style="text-align:center; padding:20px;">Failed to load lyrics. Please try again.</p>';
+                    }
                 }
             };
             xhr.send();
@@ -654,6 +677,10 @@
             document.getElementById('youtube_playlist').innerHTML = '';
             document.getElementById('lyricsHeader').innerHTML = '&nbsp;LYRICS';
             document.getElementById('trackInfoHeader').innerHTML = '&nbsp;TRACK INFO. <span style="background-color:white; color: red; font-size:large;">(of primary release)</span>';
+            
+            // 전역 변수 초기화
+            currentTrackArtist = '';
+            currentTrackTitle = '';
         }
 
 
@@ -714,7 +741,8 @@
             makeClean();
             searchTrackVid();
             searchArtist();
-            showLyrics('lyricsDiv');
+            // showLyrics('lyricsDiv');
+            // showLyrics는 fetchRecordingDetails 완료 후 호출됨
         }
         
 

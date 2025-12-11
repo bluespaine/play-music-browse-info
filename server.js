@@ -238,11 +238,11 @@ app.get('/fetchWikipediaArticleIntro', function(req, res) {
 
 });
 
-// Lyrist API - 트랙제목과 아티스트명을 넘겨주고, 해당 곡의 전체 가사를 받는다
+// lyrics.ovh API - 트랙제목과 아티스트명을 넘겨주고, 해당 곡의 전체 가사를 받는다
 app.get('/getLyrics', function(req, res) {
     const song = req.query.song;
     const artist = req.query.artist;
-    const url = `https://lyrist.vercel.app/api/${encodeURIComponent(song)}/${encodeURIComponent(artist)}`;
+    const url = `https://api.lyrics.ovh/v1/${encodeURIComponent(artist)}/${encodeURIComponent(song)}`;
     
     const options = {
         method: 'GET',
@@ -250,7 +250,17 @@ app.get('/getLyrics', function(req, res) {
     };
     
     request.get(options, function (error, response, body) {
-        if (error) throw new Error(error);
+        if (error) {
+            res.status(500).json({ error: 'Failed to fetch lyrics' });
+            return;
+        }
+        
+        // HTTP 상태 코드 체크
+        if (response.statusCode !== 200) {
+            res.status(response.statusCode).json({ error: 'Lyrics not found' });
+            return;
+        }
+        
         res.send(body);
     });
 });

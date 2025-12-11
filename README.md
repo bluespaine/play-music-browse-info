@@ -17,7 +17,7 @@ A comprehensive web-based music exploration service that seamlessly integrates m
   - Label and publisher information
   - Recording location and dates
   - Original work details (composers, lyricists)
-- **Lyrics Display**: Real-time lyrics fetching using Lyrist API
+- **Lyrics Display**: Real-time lyrics fetching using lyrics.ovh API
 - **Video Description**: Shows YouTube video descriptions alongside playback
 
 ### 💿 Album Search
@@ -65,7 +65,7 @@ A comprehensive web-based music exploration service that seamlessly integrates m
   - Work (composition) details
 - **Wikidata API** - Entity data for finding Wikipedia articles
 - **MediaWiki Action API** - Wikipedia article content extraction
-- **Lyrist API** - Song lyrics retrieval
+- **lyrics.ovh API** - Song lyrics retrieval
 
 ---
 
@@ -240,7 +240,7 @@ This project is intended for educational and portfolio purposes.
 
 - **MusicBrainz** - Open music encyclopedia for comprehensive metadata
 - **YouTube Data API** - Video content and playback functionality
-- **Lyrist API** - Song lyrics database
+- **lyrics.ovh** - Song lyrics database
 - **Wikipedia/Wikidata** - Free knowledge base for album information
 
 ---
